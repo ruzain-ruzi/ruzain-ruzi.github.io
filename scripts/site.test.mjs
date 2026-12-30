@@ -34,8 +34,10 @@ test('regional resumes are valid PDFs with distinct content',async()=>{
 });
 test('SEO and career facts are consistent across generated pages',async()=>{
   const html = await readFile('index.html','utf8');
-  assert.ok(html.includes('JAN 2023 — OCT 2026'));
+  assert.ok(html.includes('January 2023 to October 2026'));
   assert.ok(!html.includes('Jan 2023 - Present'));
+  // Reported in one resume only, or not at all: these must never become site claims.
+  assert.ok(!/blue card|zero.downtime|CameraX|ML Kit|Senior Android/i.test(html));
   for(const page of pages) {
     const document = await readFile(page,'utf8');
     assert.ok(document.includes('rel="canonical"'));

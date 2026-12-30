@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "mona sans",
+        "createdAt": "2026-12-30T11:08:24.815Z",
+        "reason": "Claude decided: chosen for its width axis (wide headings, narrow text) and plain zeros; Hubot Sans was tried and its slashed zeros hurt the figures"
+      }
+    ]
+  }
+}
