@@ -1,36 +1,45 @@
 import { build, transform } from 'esbuild';
-import { mkdir, writeFile, readFile, readdir, unlink } from 'node:fs/promises';
+import { mkdir, writeFile, readFile, readdir, unlink, copyFile } from 'node:fs/promises';
 import { profile, projects } from '../src/content.mjs';
-import { escapeHtml } from './components/ui.mjs';
-import { deviceShell } from './components/device.mjs';
-import * as screens from './components/screens.mjs';
-import { launcherScreen, settingsScreen } from './components/os.mjs';
+import { escapeHtml, homeMain, topBar, casePage } from './templates/parts.mjs';
 
-const summary = 'Ruzain Abdurahman, Android and mobile software engineer. Explore production applications, offline-first architecture, payment hardware integrations, experience, and regional resumes.';
-function document(title, description, path, initial = 'home', notFound = false) {
+const summary = 'Ruzain Abdurahman is a software developer with almost four years of production Android work, open to any stack. See the work and download a resume.';
+const person = { '@context': 'https://schema.org', '@type': 'Person', name: profile.name, jobTitle: profile.role, url: profile.origin, email: profile.email, sameAs: [profile.linkedin, profile.github] };
+// Decide on motion before first paint. Reduced motion and a saved choice both count.
+const boot = `(function(d,s){try{s=localStorage.getItem('motion')}catch(e){}d.classList.add('js',s==='still'||(s!=='on'&&matchMedia('(prefers-reduced-motion: reduce)').matches)?'calm':'moving')})(document.documentElement)`;
+
+function page({ title, description, path, body, schema = person, home = false, cls = '', robots = '' }) {
   const url = profile.origin + path;
-  const allScreens = [launcherScreen(), settingsScreen(), screens.aboutScreen(), screens.expertiseScreen(), screens.experienceScreen(), screens.projectsScreen(), screens.architectureScreen(), screens.resumeScreen(), screens.contactScreen(), screens.recruiterScreen(), ...projects.map(screens.projectScreen)];
-  if (notFound) allScreens.unshift('<section class="app-screen" id="not-found" data-screen="not-found" data-title="Page not found"><p class="eyebrow">404 / NO SCREEN HERE</p><h2 id="heading-not-found" tabindex="-1">Let’s get you back to the work.</h2><p>This page is no longer available.</p><a class="button primary" href="/#home">Open portfolio home →</a></section>');
-  // Put the canonical page content first in source, so it remains useful without JS.
-  allScreens.sort((a,b) => Number(b.includes(`data-screen="${initial}"`)) - Number(a.includes(`data-screen="${initial}"`)));
-  const schema = initial.startsWith('project-') ? {'@context':'https://schema.org','@type':'CreativeWork',name:title,description,url,author:{'@type':'Person',name:profile.name,url:profile.origin}} : {'@context':'https://schema.org','@type':'Person',name:profile.name,jobTitle:profile.role,url:profile.origin,email:profile.email,sameAs:[profile.linkedin,profile.github]};
-  return `<!doctype html><html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#111918"><meta name="color-scheme" content="dark light"><title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${url}"><link rel="icon" type="image/svg+xml" href="/images/favicon.svg"><link rel="apple-touch-icon" href="/images/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${profile.origin}/assets/social-preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><script>document.documentElement.classList.add("app-loading");setTimeout(()=>document.documentElement.classList.remove("app-loading"),4000)</script><link rel="stylesheet" href="/assets/site.css"><script type="module" src="/assets/main.js"></script><script type="application/ld+json">${JSON.stringify(schema)}</script></head><body data-active-app="${initial}">${deviceShell(allScreens.join('\n'),initial)}</body></html>`;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#eef1f2">
+<title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}"><link rel="canonical" href="${url}">${robots}
+<link rel="icon" type="image/png" sizes="96x96" href="/images/favicon-96x96.png"><link rel="apple-touch-icon" href="/images/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${profile.origin}/assets/social-preview.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="/assets/fonts/mona-sans.woff2" as="font" type="font/woff2" crossorigin>
+<script>${boot}</script><link rel="stylesheet" href="/assets/site.css"><script type="module" src="/assets/main.js"></script>
+<script type="application/ld+json">${JSON.stringify(schema)}</script>
+</head>
+<body class="${cls}"><nav aria-label="Skip"><a class="skip" href="#content">Skip to content</a></nav>
+<canvas id="field" aria-hidden="true"></canvas>
+${topBar(home)}
+${body}
+</body>
+</html>
+`;
 }
-await mkdir('assets', {recursive:true});
-await mkdir('work', {recursive:true});
-await mkdir('.qa', {recursive:true});
-const result = await build({entryPoints:['src/main.ts'],bundle:true,format:'esm',splitting:true,outdir:'assets',chunkNames:'chunks/[name]-[hash]',minify:true,target:['es2022'],legalComments:'eof',metafile:true});
-await writeFile('.qa/bundle-meta.json',JSON.stringify(result.metafile,null,2));
-// Remove only obsolete esbuild core chunks; preserve hand-authored assets.
-for(const file of await readdir('assets/chunks')) {
-  const output=`assets/chunks/${file}`;
-  if(/^core-[A-Z0-9]+\.js$/.test(file) && !result.metafile.outputs[output]) await unlink(output);
-}
-const css = await Promise.all(['src/styles/device.css','src/styles/illustrations.css','src/styles/os.css'].map(p=>readFile(p,'utf8')));
-await writeFile('assets/site.css',(await transform(css.join('\n'),{loader:'css',minify:true})).code);
-await writeFile('index.html',document('Ruzain Abdurahman | Android & Mobile Software Engineer',summary,'/'));
-for(const p of projects) await writeFile(`work/${p.slug}.html`,document(`${p.title} | Ruzain Abdurahman`,p.description,`/work/${p.slug}.html`,`project-${p.slug}`));
-await writeFile('404.html',document('Page not found | Ruzain Abdurahman','Return to Ruzain’s engineering portfolio.','/404.html','not-found',true));
-await writeFile('sitemap.xml',`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/',...projects.map(p=>`/work/${p.slug}.html`)].map(p=>`<url><loc>${profile.origin}${p}</loc></url>`).join('')}</urlset>`);
-await writeFile('robots.txt',`User-agent: *\nAllow: /\nSitemap: ${profile.origin}/sitemap.xml\n`);
-console.log('Built adaptive Android portfolio, four canonical case studies, 404, SEO files, and split bundles.');
+await mkdir('assets/fonts', { recursive: true }); await mkdir('work', { recursive: true }); await mkdir('.qa', { recursive: true });
+const result = await build({ entryPoints: ['src/site/main.ts'], bundle: true, format: 'esm', splitting: true, outdir: 'assets', entryNames: '[name]', chunkNames: 'chunks/[name]-[hash]', minify: true, target: ['es2022'], legalComments: 'eof', metafile: true });
+await writeFile('.qa/bundle-meta.json', JSON.stringify(result.metafile));
+// Clear out this build's own stale chunks only.
+for (const file of await readdir('assets/chunks')) if (/^(field|chunk)-[A-Z0-9]+\.js$/.test(file) && !result.metafile.outputs[`assets/chunks/${file}`]) await unlink(`assets/chunks/${file}`);
+await writeFile('assets/site.css', (await transform(await readFile('src/site/site.css', 'utf8'), { loader: 'css', minify: true })).code);
+await copyFile('node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2', 'assets/fonts/mona-sans.woff2');
+
+await writeFile('index.html', page({ title: 'Ruzain Abdurahman, software developer', description: summary, path: '/', home: true, cls: 'home', body: `<main id="content">${homeMain()}</main>` }));
+for (const [i, p] of projects.entries()) await writeFile(`work/${p.slug}.html`, page({ title: `${p.title}, a case study by Ruzain Abdurahman`, description: p.description, path: `/work/${p.slug}.html`, cls: 'inner', body: casePage(p, i), schema: { '@context': 'https://schema.org', '@type': 'CreativeWork', name: p.title, description: p.description, url: `${profile.origin}/work/${p.slug}.html`, author: { '@type': 'Person', name: profile.name, url: profile.origin } } }));
+await writeFile('404.html', page({ title: 'Page not found, Ruzain Abdurahman', description: 'This page does not exist.', path: '/404.html', cls: 'inner', robots: '<meta name="robots" content="noindex">', body: '<main class="lost" id="content"><div><h1>This page doesn’t exist</h1><p class="lead">It may have moved. Everything is on the home page.</p><p class="actions"><a class="button" href="/">Go to the home page</a></p></div><div class="stage" data-shape="404"></div></main>' }));
+await writeFile('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['/', ...projects.map(p => `/work/${p.slug}.html`)].map(p => `<url><loc>${profile.origin}${p}</loc></url>`).join('')}</urlset>`);
+await writeFile('robots.txt', `User-agent: *\nAllow: /\nSitemap: ${profile.origin}/sitemap.xml\n`);
+console.log('Built the home page, four case studies and 404.');

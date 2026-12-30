@@ -9,5 +9,7 @@ exclude:
   - tsconfig.json
   - eslint.config.mjs
   - README.md
+  - PRODUCT.md
+  - DESIGN.md
   - tests
   - playwright.config.mjs

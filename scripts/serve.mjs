@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 const root = process.cwd();
 const auditMode = process.argv.includes('--audit');
-const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.pdf':'application/pdf','.xml':'application/xml','.txt':'text/plain'};
+const mime = {'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.woff2':'font/woff2','.ico':'image/x-icon','.pdf':'application/pdf','.xml':'application/xml','.txt':'text/plain'};
 const server = http.createServer(async (request,response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url,'http://localhost').pathname);
@@ -33,4 +33,5 @@ const server = http.createServer(async (request,response) => {
     response.end(await readFile(target));
   } catch { response.writeHead(404, {'Content-Type':'text/html; charset=utf-8'}); response.end(await readFile(path.join(root,'404.html')).catch(()=> 'Not found')); }
 });
-server.listen(4173,'127.0.0.1',()=>console.log('Local: http://127.0.0.1:4173'));
+const port = Number(process.env.PORT) || 8073;
+server.listen(port,'127.0.0.1',()=>console.log(`Local: http://127.0.0.1:${port}`));

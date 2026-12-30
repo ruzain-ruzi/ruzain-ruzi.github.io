@@ -6,11 +6,12 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src/",
+    "lint": "eslint src/field src/site",
     "test": "node --test scripts/site.test.mjs",
     "test:browser": "playwright test",
     "preview": "node scripts/serve.mjs",
-    "check": "npm run typecheck && npm run lint && npm run build && npm test"
+    "check": "npm run typecheck && npm run lint && npm run build && npm test",
+    "prints": "node scripts/prints.mjs"
   },
   "engines": {
     "node": ">=22.19.0"
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@fontsource-variable/mona-sans": "^6.0.1",
     "@playwright/test": "1.65.1",
     "@types/three": "0.187.0",
     "axe-core": "4.14.0",

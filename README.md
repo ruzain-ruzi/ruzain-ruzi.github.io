@@ -1,59 +1,54 @@
-# Ruzain OS 3.0
+# ruzain.online
 
-Ruzain Abdurahman’s Android-inspired portfolio launcher: colorful applications, widgets, six original wallpapers, personalization, recent apps, local search, quick settings, and real engineering case studies. Desktop uses a landscape device; mobile fills the available viewport. Recruiter view stays one click away.
+Ruzain Abdurahman's portfolio: a minimal page with one moving part, a field of dots. The portrait on the first screen breaks into dots and reshapes into 3D objects as you scroll or point at a skill.
 
-## Run
+## Run it
 
-Use **Node 22.19+ (Node 24 recommended)** and npm. The system Node 18 is too old.
+Needs Node 22.19 or newer (24 recommended) and Google Chrome for the browser tests.
 
 ```sh
 npm ci
 npm run check
-npm run test:browser
 npm run preview
 ```
 
-Open `http://127.0.0.1:4173`. Preview binds only to loopback. Rebuild after editing source. Generated HTML/CSS/JS are committed with the source so GitHub Pages does not need a Node build.
+Open `http://127.0.0.1:8073`. Set `PORT` to use another port.
 
-Tests use installed Google Chrome with Playwright. Optional cross-engine checks:
+| Command | What it does |
+|---|---|
+| `npm run build` | Generates every page and bundle |
+| `npm run check` | Type check, lint, build and unit tests |
+| `npm run test:browser` | Browser tests, including the dot field (needs a GPU) |
+| `npm run prints` | Reprints the social card from the first screen |
 
-```sh
-npx playwright install firefox webkit
-```
+The generated files are committed, so GitHub Pages needs no build step.
 
-Set `PORTFOLIO_BROWSER=firefox` or `PORTFOLIO_BROWSER=webkit` in your shell, then run `npx playwright test tests/os.spec.mjs`. WebKit automation is not physical Safari/iOS testing. Unset the variable to return to Chrome. Reports, traces, screenshots and local Lighthouse results live in ignored `.qa/`.
+## Where things are
 
-## Explore
+| Path | Contents |
+|---|---|
+| `src/content.mjs` | Facts and most of the copy |
+| `scripts/templates/parts.mjs` | Page templates |
+| `src/site/` | Scroll, controls, the offline queue, styles |
+| `src/field/field.ts` | The dot field |
+| `src/field/forms.ts` | The 3D objects it shows |
+| `scripts/face.py` | Turns the portrait into `assets/face.png`, the data the field reads |
 
-- Click a launcher app or dock icon. Home returns to its launcher icon; Back uses portfolio/browser history.
-- The bottom handle supports upward drag: Home from an app, All apps from the launcher. Buttons provide keyboard and mouse alternatives. Vertical content scrolling remains native.
-- All apps or `/` opens local search. Arrow keys navigate results; Enter opens; Escape closes overlays or goes back from an app.
-- Recents resumes visited apps, retaining their state in the current document. Dismiss and Clear remove shortcuts only.
-- The status button or downward drag on the status region opens quick settings. Its notifications are portfolio shortcuts, not messages from other services.
-- Settings previews/applies wallpapers, chooses a compatible accent, changes icon shape, respects system appearance and reduced motion, and optionally enables gentle wallpaper drift.
-- The side power button or quick settings opens an optional visual lock screen. It starts unlocked; Unlock or Escape resumes the portfolio.
-- Resume cards preview the actual PDFs and retain direct original downloads and new-tab fallback links.
+See [DESIGN.md](DESIGN.md) for the visual rules, [PRODUCT.md](PRODUCT.md) for audience and limits, and [docs/AUDIT.md](docs/AUDIT.md) for how the resumes were reconciled.
 
-## Architecture and content
+`src/os`, `src/device`, `src/features`, `src/data`, `src/styles`, `scripts/components`, `tests/os.spec.mjs` and the other files in `docs/` belong to the earlier launcher design. Nothing in the current build uses them.
 
-Semantic static HTML, strict TypeScript, CSS container queries, native dialogs, Web Animations, esbuild, and an optional lazy Three.js module. No React/Next migration or new production dependency was introduced. All professional screens remain in generated HTML; without JavaScript, the site becomes a readable document with working links and downloads.
+## Without motion or 3D
 
-Primary routes: `/#home`, `/#about`, `/#work`, `/#expertise`, `/#experience`, `/#architecture`, `/#resumes`, `/#contact`, `/#settings`, `/#recruiter`. Legacy anchors and `/#skill-*` destinations remain. Four canonical `/work/<slug>.html` pages are independently accessible. Modified-click/open-in-new-tab retains native browser behavior.
+With reduced motion, or after "Stop motion", the dots hold still and change without animating. Without WebGL or JavaScript the photo and all the text remain.
 
-The factual profile and projects remain in `src/content.mjs`, with skill evidence in `src/data/skills.mjs`. Build-time components are in `scripts/components/`; runtime OS interactions in `src/os/controller.ts`; personalization in `src/device/settings.ts`; routing in `src/main.ts` and `src/navigation.ts`; visual styles in `src/styles/`.
+## Keeping it truthful
 
-See [OS 3 implementation notes](docs/RUZAIN-OS-3.md), [validation](docs/VALIDATION.md), and [original resume reconciliation](docs/AUDIT.md). `docs/PORTFOLIO-OS.md` records the previous OS 2 design and is historical.
+- Facts come from the resumes in `resumes/`. Keep those PDFs and the old root PDF, because existing links point to them.
+- Technovia ran from January 2023 to October 2026. Update availability when that changes.
+- The headline numbers describe the whole role, so don't attach them to one project.
+- "Open to any stack" is a preference. Don't list a technology the resumes don't.
 
-## Deploy with existing GitHub Pages
+## Deploy
 
-1. Run the checks above with supported Node and Chrome.
-2. Review and commit source, generated pages/assets, configuration and tests together.
-3. Push to the branch already configured in GitHub Pages, preserving root-folder publishing.
-4. Keep `CNAME` as `ruzain.online`; `_config.yml` excludes development files and preserves the existing configuration.
-5. Verify launcher, app routes, browser Back/Forward, canonical project pages, all three PDF downloads, sitemap and 404 on the deployed domain.
-
-The task does not change hosting, DNS, or production publication. Root-relative links target the existing custom domain/user-site deployment; a repository-subpath deployment would need a base-path option.
-
-## Maintenance
-
-Preserve original regional PDFs under `resumes/` and the old root resume for existing links. Career dates are Jan 2023–Oct 2026; do not increment the completed tenure. Keep availability and relocation preferences current. Role-wide outcomes must not become per-project metrics. KMP remains early shared-code work; unsupported CameraX/ML Kit/QR/kiosk claims remain excluded. Conceptual artwork is not a production screenshot. Website technologies are not new career claims.
+Commit the source and the generated files together, then push to the branch GitHub Pages publishes. Keep `CNAME` as `ruzain.online`.
