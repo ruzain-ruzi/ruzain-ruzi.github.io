@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src/field src/site",
+    "lint": "eslint src/space src/site",
     "test": "node --test scripts/site.test.mjs",
     "test:browser": "playwright test",
     "preview": "node scripts/serve.mjs",

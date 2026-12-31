@@ -1,6 +1,6 @@
 # ruzain.online
 
-Ruzain Abdurahman's portfolio: a minimal page with one moving part, a field of dots. The portrait on the first screen breaks into dots and reshapes into 3D objects as you scroll or point at a skill.
+Ruzain Abdurahman's portfolio. The page looks like a flat poster, but every word is cut into pieces of glass that hang in 3D space and only line up from one angle. Turn the first screen and the same sculpture reads as each of the skills.
 
 ## Run it
 
@@ -18,7 +18,7 @@ Open `http://127.0.0.1:8073`. Set `PORT` to use another port.
 |---|---|
 | `npm run build` | Generates every page and bundle |
 | `npm run check` | Type check, lint, build and unit tests |
-| `npm run test:browser` | Browser tests, including the dot field (needs a GPU) |
+| `npm run test:browser` | Browser tests, including the sculpture (needs a GPU) |
 | `npm run prints` | Reprints the social card from the first screen |
 
 The generated files are committed, so GitHub Pages needs no build step.
@@ -29,10 +29,12 @@ The generated files are committed, so GitHub Pages needs no build step.
 |---|---|
 | `src/content.mjs` | Facts and most of the copy |
 | `scripts/templates/parts.mjs` | Page templates |
-| `src/site/` | Scroll, controls, the offline queue, styles |
-| `src/field/field.ts` | The dot field |
-| `src/field/forms.ts` | The 3D objects it shows |
-| `scripts/face.py` | Turns the portrait into `assets/face.png`, the data the field reads |
+| `src/site/main.ts` | Controls, dragging, navigation |
+| `src/site/stations.ts` | What each sculpture says, and how it is turned |
+| `src/site/queue.ts` | The offline payment demo |
+| `src/space/space.ts` | The renderer: cutting, depth, glass (plain WebGL2) |
+| `src/space/posters.ts` | The type and the drawings |
+| `src/space/turn.ts` | Rotations |
 
 See [DESIGN.md](DESIGN.md) for the visual rules, [PRODUCT.md](PRODUCT.md) for audience and limits, and [docs/AUDIT.md](docs/AUDIT.md) for how the resumes were reconciled.
 
@@ -40,7 +42,7 @@ See [DESIGN.md](DESIGN.md) for the visual rules, [PRODUCT.md](PRODUCT.md) for au
 
 ## Without motion or 3D
 
-With reduced motion, or after "Stop motion", the dots hold still and change without animating. Without WebGL or JavaScript the photo and all the text remain.
+With reduced motion, or after "Stop motion", every poster sits exactly in line and changes at once. Without WebGL or JavaScript the posters are ordinary type, and the photo and all the text remain.
 
 ## Keeping it truthful
 
