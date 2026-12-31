@@ -27,12 +27,17 @@ function line(text: string, x: number, y: number, size: number, scale: number, d
 /** A word as wide as the poster, with the rest of the list set to the same width under it. */
 export function words(w: number, h: number, big: string[], small: string[], scale: number, depth: number, ink?: Colour): Job[] {
   const total = (sizes: number[]): number => sizes.reduce((s, v) => s + v * CAP, 0) + gap * (sizes.length - 1), gap = Math.min(w, h * 2) * .038;
+  // A tall poster stacks every word, so a phone gets type as large as its width allows.
+  const tall = h > w * .62; if (tall) big = big.flatMap(t => t.split(' '));
   let best: { rows: string[]; sizes: number[]; high: number } | undefined;
-  for (let n = small.length ? 1 : 0; n <= Math.min(3, small.length); n++) {
+  const fit = (rows: string[]): void => { const sizes = rows.map(t => w / measure(t)), high = total(sizes); if (!best || (high <= h && high > best.high) || (best.high > h && high < best.high)) best = { rows, sizes, high }; };
+  for (let n = small.length ? 1 : 0; n <= (tall ? small.length : Math.min(3, small.length)); n++) {
     const rows = [...big]; let from = 0; const letters = small.join(' ').length;
     for (let r = 0; r < n; r++) { let to = from + 1; const goal = letters * (r + 1) / n; while (to < small.length - (n - r - 1) && small.slice(0, to + 1).join(' ').length <= goal + 3) to++; if (r === n - 1) to = small.length; rows.push(small.slice(from, to).join('  ')); from = to; }
-    const sizes = rows.map(t => w / measure(t)), high = total(sizes); if (!best || (high <= h && high > best.high) || (best.high > h && high < best.high)) best = { rows, sizes, high };
+    fit(rows);
   }
+  // Still room to spare: break the longest entry in two.
+  if (tall && small.length) { const long = small.filter(t => t.includes(' ')).sort((a, b) => b.length - a.length)[0]; if (long) fit([...big, ...small.flatMap(t => t === long ? t.split(' ') : [t])]); }
   const { rows, sizes, high } = best!, k = Math.min(1, (h - gap * (rows.length - 1)) / (high - gap * (rows.length - 1))); let y = -(high - gap * (rows.length - 1)) * k / 2 - gap * (rows.length - 1) / 2;
   return rows.map((text, i) => { const size = sizes[i] * k; y += size * CAP; const base = y; y += gap; return () => line(text, -w * k / 2, base, size, scale, depth, i < big.length ? 30 : 16, ink); });
 }
@@ -88,7 +93,14 @@ const drawings: Record<string, Part[]> = {
     [800, 30, 360, 460, 230, 10, c => { block(c, 0, 0, 360, 460, 26, Y); block(c, 0, 0, 360, 74, 26, K); for (let i = 0; i < 5; i++) { block(c, 34, 116 + i * 66, 150 + (i * 37) % 60, 18, 0, K); block(c, 262, 112 + i * 66, 64, 26, 0, i === 3 ? M : C); } }]
   ]
 };
+/** Where the same parts go on an 800 by 760 board: x, y, size. */
+const upright: Record<string, [number, number, number][]> = {
+  'onedi-transit': [[0, 0, 1.05], [470, 300, .95], [90, 420, 1.3]],
+  'onedi-smart-pos': [[165, 60, 1.3], [243, 60, 1.3], [0, 130, .8], [470, 440, .82]],
+  'onedi-media': [[0, 0, 1], [530, 425, .76], [0, 505, .8]],
+  'chandini-dsr': [[0, 0, 1], [50, 50, 1], [460, 345, .9]]
+};
 export function drawing(name: string, w: number, h: number, scale: number, depth: number): Job[] {
-  const k = Math.min(w / 1200, h / 520), s = k * scale;
-  return drawings[name].map(([x, y, pw, ph, lift, pieces, draw]) => () => { const { canvas, c } = surface(pw, ph, s); draw(c); return { x: (x - 600) * k, y: (y - 260) * k, w: pw * k, h: ph * k, source: canvas, kind: 'film' as const, pieces, depth: depth * .2, lift: lift * k * 1.3 }; });
+  const tall = h > w * .62, wide = tall ? 800 : 1200, high = tall ? 760 : 520, k = Math.min(w / wide, h / high);
+  return drawings[name].map(([left, top, pw, ph, lift, pieces, draw], i) => () => { const [x, y, z] = tall ? upright[name][i] : [left, top, 1], s = k * z * scale, { canvas, c } = surface(pw, ph, s); draw(c); return { x: (x - wide / 2) * k, y: (y - high / 2) * k, w: pw * k * z, h: ph * k * z, source: canvas, kind: 'film' as const, pieces, depth: depth * .2, lift: lift * k * 1.3 }; });
 }

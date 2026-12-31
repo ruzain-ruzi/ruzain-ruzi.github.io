@@ -85,8 +85,9 @@ void main(){
   vec4 print = texture(art, uv, clamp(abs(far) * open * 2.4, 0., 2.5));
   float line = (1. - smoothstep(.6, 1.9, rim)) * open;
   if (kind == 2) {
+    // The portrait dissolves as it turns, before perspective can bend the face.
     vec3 seen = print.rgb * mix(vec3(1.), glass, open * .6); seen = mix(seen, seen * 1.25 + .06 * print.a, line);
-    colour = vec4(seen, print.a) * fade * smoothstep(.05, .16, facing); return;
+    colour = vec4(seen, print.a) * fade * smoothstep(.72, .97, facing); return;
   }
   // Dark glass: a faint spectrum slides over the letters as the angle changes.
   float slide = own * 6.28 + normal.x * 34. + normal.y * 23. + uv.x * 2.6; vec3 hue = .5 + .5 * cos(slide + vec3(0., 2.1, 4.2));

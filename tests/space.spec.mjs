@@ -47,3 +47,30 @@ test('without WebGL the name, the photo and the words stay', async ({ page }) =>
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...rest) { return String(kind).startsWith('webgl') ? null : get.call(this, kind, ...rest); }; });
   await page.goto('/'); await expect(page.locator('html')).toHaveClass(/flat/); for (const part of ['#start .poster img', '#start .lockup', '#contact .lockup']) await expect(page.locator(part)).toHaveCSS('opacity', '1');
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const swipe = async (page, selector, dx) => {
+    const c = await page.context().newCDPSession(page), box = await page.locator(selector).boundingBox(), y = box.y + Math.min(box.height, 300) / 2, x = dx < 0 ? 320 : 70;
+    await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] }); for (let i = 1; i <= 10; i++) { await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x + dx * i / 10, y }] }); await page.waitForTimeout(16); } await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  test('swiping and tapping step through the skills, and the words below follow', async ({ page }) => {
+    await open(page); const detail = page.locator('.detail');
+    await swipe(page, '#start .stage', -170); await expect.poll(() => face(page, 'hero')).toBe(1); await expect(detail).toHaveText(/^Kotlin, Java/); await expect.poll(() => settled(page, 'hero')).toBe(true);
+    await swipe(page, '#start .stage', 170); await expect.poll(() => face(page, 'hero')).toBe(0); await expect(detail).toHaveText(/CI\/CD$/); await expect.poll(() => settled(page, 'hero')).toBe(true);
+    await page.touchscreen.tap(300, 200); await expect.poll(() => face(page, 'hero')).toBe(1); await expect.poll(() => settled(page, 'hero')).toBe(true); await page.touchscreen.tap(40, 200); await expect.poll(() => face(page, 'hero')).toBe(0);
+    await page.getByRole('button', { name: 'Delivery' }).tap(); await expect.poll(() => face(page, 'hero')).toBe(5); await expect(detail).toHaveText(/^GitHub Actions/);
+  });
+  test('swiping a card or its drawing turns to the next project', async ({ page }) => {
+    await open(page); await page.locator('.bar nav a[href="#work"]').tap(); await page.waitForTimeout(1200); const card = i => page.locator('#work .index li').nth(i);
+    await swipe(page, '#work .index', -200); await expect.poll(() => face(page, 'work')).toBe(1); await expect(card(1)).toBeInViewport({ ratio: .95 }); await page.waitForTimeout(700);
+    await swipe(page, '#work .stage', -200); await expect.poll(() => face(page, 'work')).toBe(2); await expect(card(2)).toBeInViewport({ ratio: .95 }); await page.waitForTimeout(700);
+    await swipe(page, '#work .stage', -200); await expect.poll(() => face(page, 'work')).toBe(3); await expect(card(3)).toBeInViewport({ ratio: .95 });
+    await card(3).tap(); await expect(page).toHaveURL(/chandini-dsr/);
+  });
+  test('tilting the phone leans the view, and stopping motion ignores it', async ({ page }) => {
+    await open(page); const tilt = g => page.evaluate(v => { for (let i = 0; i < 3; i++) dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: 40, gamma: v })); return window.__space.stations.pointer[0]; }, g);
+    expect(await tilt(0)).toBe(0); expect(await tilt(10)).toBeGreaterThan(.4); expect(await tilt(-14)).toBeLessThan(-.4); await expect(page.getByText('or tilt your phone')).toBeVisible();
+    await page.locator('#motion').tap(); await page.waitForTimeout(200); const before = await page.evaluate(() => window.__space.frames); await tilt(9); await page.waitForTimeout(300); expect(await page.evaluate(() => window.__space.frames)).toBe(before);
+  });
+});

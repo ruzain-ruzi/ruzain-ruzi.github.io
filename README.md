@@ -29,7 +29,7 @@ The generated files are committed, so GitHub Pages needs no build step.
 |---|---|
 | `src/content.mjs` | Facts and most of the copy |
 | `scripts/templates/parts.mjs` | Page templates |
-| `src/site/main.ts` | Controls, dragging, navigation |
+| `src/site/main.ts` | Controls, dragging, swiping, tilting, navigation |
 | `src/site/stations.ts` | What each sculpture says, and how it is turned |
 | `src/site/queue.ts` | The offline payment demo |
 | `src/space/space.ts` | The renderer: cutting, depth, glass (plain WebGL2) |

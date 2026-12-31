@@ -44,14 +44,21 @@ const smooth = (t: number): number => { t = Math.min(1, Math.max(0, t)); return 
 const mix = (a: Colour, b: Colour, t: number): Colour => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 
 export class Stations {
-  list: Station[]; top = ''; pointer = [0, 0]; private lean = [0, 0]; private time = 0; private dusk = 0; private slow = 0; private limit = 2;
+  /** How far leaning moves the view. Phones get more, because the whole phone leans. */
+  reach = 1; list: Station[]; top = ''; pointer = [0, 0]; private lean = [0, 0]; private time = 0; private dusk = 0; private slow = 0; private limit = 2;
   constructor(private space: Space, stages: HTMLElement[]) {
-    this.list = stages.map(el => { const p = plan(el.dataset.space!); return { el, name: el.dataset.space!, plan: p, section: el.closest<HTMLElement>('li, section, main') ?? el, plates: [], done: [], w: 0, h: 0, view: still, from: still, to: still, clock: 1, span: 1, eager: false, face: 0, held: false, tour: p.tour ? p.views.length : 0, wait: 0 }; });
+    this.list = stages.map(el => { const p = plan(el.dataset.space!); return { el, name: el.dataset.space!, plan: p, section: el.closest<HTMLElement>('section, main') ?? el, plates: [], done: [], w: 0, h: 0, view: still, from: still, to: still, clock: 1, span: 1, eager: false, face: 0, held: false, tour: p.tour ? p.views.length : 0, wait: 0 }; });
   }
   find(name: string): Station | undefined { return this.list.find(s => s.name === name && s.el.offsetWidth > 0); }
   /** Turns a station to one of its sides. */
   turn(s: Station, face: number, quick = false): void { s.face = face; s.el.dataset.face = String(face); s.onface?.(face); this.aim(s, s.plan.views[face], quick); }
   aim(s: Station, to: Turn, quick = false): void { s.from = s.view; s.to = to; s.clock = 0; s.eager = quick; s.span = (quick ? .55 : .75) + apart(s.view, to) * .5; }
+  /** Shows a point between two neighbouring sides, for a finger that is halfway through a swipe. */
+  follow(s: Station, at: number): void {
+    const n = s.plan.views.length, i = Math.floor(at), wrap = (k: number): number => (k % n + n) % n, face = wrap(Math.round(at));
+    s.view = between(s.plan.views[wrap(i)], s.plan.views[wrap(i + 1)], at - i); s.clock = s.span; s.tour = 0;
+    if (face !== s.face) { s.face = face; s.el.dataset.face = String(face); s.onface?.(face); }
+  }
   /** Adds to the current view while someone drags it. */
   drag(s: Station, dx: number, dy: number): void { const k = 2.1 / Math.min(700, Math.max(300, s.w)); s.view = join(join(about(0, 1, 0, dx * k), s.name === 'work' ? still : about(1, 0, 0, dy * k)), s.view); s.clock = s.span; }
   /** Lets go: carry on a little, then settle on the nearest side that reads. */
@@ -77,7 +84,7 @@ export class Stations {
     const seen: { s: Station; view: Turn; x: number; y: number; lens: number; fade: number; top: number; bottom: number }[] = []; const near = [0, 0, 0], off = [0, 0, 0], light = [0, 0]; let sum = 0, made = false;
     for (const s of this.list) {
       const r = s.el.getBoundingClientRect(), box = s.section.getBoundingClientRect(); if (!r.width) continue;
-      const x = r.left + r.width / 2, y = r.top + r.height / 2, weight = (Math.max(0, Math.min(box.bottom, tall) - Math.max(box.top, 0)) / tall) ** 2 * (s.section.tagName === 'LI' ? Math.exp(-(((y - tall * .42) / tall / .24) ** 2)) + 1e-4 : 1);
+      const x = r.left + r.width / 2, y = r.top + r.height / 2, weight = (Math.max(0, Math.min(box.bottom, tall) - Math.max(box.top, 0)) / tall) ** 2;
       if (y < -tall * .9 || y > tall * 1.9) continue;
       // Cut one plate at a time, every other frame, so building never blocks the page.
       const missing = s.plates.length ? s.plates.findIndex(p => !p) : 0;
@@ -88,7 +95,7 @@ export class Stations {
       if (s.name === 'stack') { const t = progress(s); s.view = between(s.plan.views[0], s.plan.views[1], calm ? Number(t > .5) : smooth(t)); s.el.dataset.face = String(Number(t > .5)); }
       else if (s.clock < s.span) { s.clock = calm ? s.span : Math.min(s.span, s.clock + dt); const t = s.clock / s.span; s.view = between(s.from, s.to, s.eager ? 1 - (1 - t) ** 4 : t < .5 ? 8 * t ** 4 : 1 - (2 - 2 * t) ** 4 / 2); }
       const loose = Math.min(...s.plan.views.map(v => apart(s.view, v))), wake = calm ? 0 : smooth((this.time - .5) / 1.6);
-      const sway = join(about(0, 1, 0, wake * (this.lean[0] * .034 + Math.sin(this.time * .55) * .011)), about(1, 0, 0, wake * (this.lean[1] * .024 + Math.cos(this.time * .43) * .008)));
+      const sway = join(about(0, 1, 0, wake * (this.lean[0] * .034 * this.reach + Math.sin(this.time * .55) * .011)), about(1, 0, 0, wake * (this.lean[1] * .024 * this.reach + Math.cos(this.time * .43) * .008)));
       const view = join(sway, join(about(1, 0, 0, away * -1.05), s.view)), lens = Math.max(smooth(loose / .85), Math.abs(away) * .55) / (Math.max(r.width, r.height * .8) * .84);
       if (weight > 0) {
         // Six sides, six colours. The squares of the facings always add up to one.
@@ -96,7 +103,7 @@ export class Stations {
         share.forEach((v, i) => { const [a, b] = s.plan.grounds[i], part = v / all * weight; for (const n of [0, 1, 2]) { near[n] += a[n] * part; off[n] += b[n] * part; } });
         light[0] += x / wide * weight; light[1] += Math.min(1, Math.max(0, y / tall)) * weight; sum += weight;
       }
-      const fade = 1 - smooth((Math.abs(drift) - .62) / .28); if (fade > 0) seen.push({ s, view, x, y, lens, fade, top: r.top, bottom: r.bottom });
+      const fade = 1 - smooth((Math.abs(drift) - .62) / .28); if (fade > 0) seen.push({ s, view, x, y, lens, fade, top: r.top, bottom: r.bottom - (this.reach - 1) * 34 });
     }
     const tone = (c: number[], spare: Colour, dark: Colour): Colour => mix(sum ? [c[0] / sum, c[1] / sum, c[2] / sum] : spare, dark, this.dusk);
     const inner = tone(near, sun[0], night[0]), outer = tone(off, sun[1], night[1]); this.top = mix(inner, outer, .45).map(v => Math.round(v * 255)).join(' ');
